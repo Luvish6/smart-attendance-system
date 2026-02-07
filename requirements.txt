@@ -1,0 +1,14 @@
+# Dependencies for Smart Attendance System
+
+# Core libraries
+opencv-python>=4.5.0
+numpy>=1.21.0
+
+# Web framework
+Flask>=2.0.0
+
+# Image processing
+Pillow>=8.0.0
+
+# Note: This version uses OpenCV-based face recognition
+# which doesn't require dlib or face_recognition library

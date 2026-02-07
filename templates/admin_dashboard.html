@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - AttendanceAI{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Overview</li>{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card fade-in">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-primary-soft">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value">{{ total_users }}</div>
+                        <div class="stat-label">Registered Students</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card fade-in" style="animation-delay: 0.1s;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-success-soft">
+                        <i class="bi bi-check-circle-fill"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value">{{ today_count }}</div>
+                        <div class="stat-label">Present Today</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card fade-in" style="animation-delay: 0.2s;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-warning-soft">
+                        <i class="bi bi-cpu-fill"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value">{{ trained_users }}</div>
+                        <div class="stat-label">Trained Faces</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card fade-in" style="animation-delay: 0.3s;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-info-soft">
+                        <i class="bi bi-calendar3"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value">{{ current_date.split('-')[2] if current_date else '--' }}</div>
+                        <div class="stat-label">{{ current_date }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <h5 class="section-title"><i class="bi bi-lightning-fill"></i> Quick Actions</h5>
+    <div class="row g-4 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <a href="{{ url_for('register') }}" class="action-card">
+                <div class="action-icon bg-primary-soft">
+                    <i class="bi bi-person-plus-fill text-primary"></i>
+                </div>
+                <div class="action-title">Register Student</div>
+                <div class="action-desc">Add new student with face capture</div>
+            </a>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="action-card" onclick="trainSystem()" style="cursor: pointer;">
+                <div class="action-icon bg-warning-soft">
+                    <i class="bi bi-cpu-fill text-warning"></i>
+                </div>
+                <div class="action-title">Train Model</div>
+                <div class="action-desc">Encode all registered faces</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <a href="{{ url_for('recognize') }}" class="action-card">
+                <div class="action-icon bg-success-soft">
+                    <i class="bi bi-camera-fill text-success"></i>
+                </div>
+                <div class="action-title">Mark Attendance</div>
+                <div class="action-desc">Start face recognition</div>
+            </a>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <a href="{{ url_for('attendance') }}" class="action-card">
+                <div class="action-icon bg-info-soft">
+                    <i class="bi bi-file-earmark-text text-info"></i>
+                </div>
+                <div class="action-title">View Records</div>
+                <div class="action-desc">Attendance history & reports</div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Training Status Alert -->
+    <div id="training-status" class="alert d-none" role="alert"></div>
+
+    <!-- Additional Actions Row -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header d-flex align-items-center gap-2">
+                    <i class="bi bi-people text-primary"></i>
+                    <span>Manage Users</span>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">View and manage all registered students and their face data.</p>
+                    <a href="{{ url_for('users') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-right me-1"></i> View All Users
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header d-flex align-items-center gap-2">
+                    <i class="bi bi-shield-lock text-primary"></i>
+                    <span>Login Accounts</span>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">Manage admin and student login credentials for system access.</p>
+                    <a href="{{ url_for('app_users') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-right me-1"></i> Manage Accounts
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function trainSystem() {
+        const statusDiv = document.getElementById('training-status');
+        statusDiv.classList.remove('d-none', 'alert-success', 'alert-danger');
+        statusDiv.classList.add('alert-info');
+        statusDiv.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Training model... Please wait.';
+
+        try {
+            const response = await fetch('/api/train', { method: 'POST' });
+            const data = await response.json();
+
+            if (data.success) {
+                statusDiv.classList.remove('alert-info');
+                statusDiv.classList.add('alert-success');
+                statusDiv.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>' + data.message;
+                setTimeout(() => location.reload(), 2000);
+            } else {
+                statusDiv.classList.remove('alert-info');
+                statusDiv.classList.add('alert-danger');
+                statusDiv.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i>' + data.message;
+            }
+        } catch (err) {
+            statusDiv.classList.remove('alert-info');
+            statusDiv.classList.add('alert-danger');
+            statusDiv.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i>Error: ' + err.message;
+        }
+    }
+</script>
+{% endblock %}

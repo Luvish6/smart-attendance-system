@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+
+{% block title %}Mark Attendance - AttendanceAI{% endblock %}
+{% block page_title %}Face Recognition{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('index') }}">Dashboard</a></li>
+<li class="breadcrumb-item active">Mark Attendance</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="row g-4">
+        <!-- Camera Section -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-camera-video-fill text-primary"></i>
+                        <strong>Live Recognition</strong>
+                    </div>
+                    <span class="badge bg-success" id="status-badge">Ready</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="camera-container" id="camera-container">
+                        <video id="video" autoplay playsinline></video>
+                        <canvas id="canvas"></canvas>
+                        <div class="camera-placeholder" id="camera-placeholder">
+                            <i class="bi bi-camera-video-off"></i>
+                            <p>Click "Start Recognition" to begin</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-white">
+                    <div class="camera-controls">
+                        <button class="btn btn-primary btn-lg" id="start-btn" onclick="startRecognition()">
+                            <i class="bi bi-play-fill me-1"></i>Start Recognition
+                        </button>
+                        <button class="btn btn-danger btn-lg" id="stop-btn" onclick="stopRecognition()" disabled>
+                            <i class="bi bi-stop-fill me-1"></i>Stop
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Section -->
+        <div class="col-lg-4">
+            <!-- Recognition Log -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white d-flex align-items-center gap-2">
+                    <i class="bi bi-list-check text-primary"></i>
+                    <strong>Recognition Log</strong>
+                </div>
+                <div class="card-body p-0" style="max-height: 300px; overflow-y: auto;">
+                    <div id="recognition-log">
+                        <div class="p-3 text-center text-muted">
+                            <i class="bi bi-clock-history d-block mb-2" style="font-size: 2rem;"></i>
+                            <small>Recognition results will appear here</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <i class="bi bi-palette text-primary me-2"></i>
+                    <strong>Recognition Status</strong>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <div style="width: 20px; height: 20px; background: #10b981; border-radius: 4px;"></div>
+                        <span>Recognized - Attendance Marked</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <div style="width: 20px; height: 20px; background: #f59e0b; border-radius: 4px;"></div>
+                        <span>Recognized - Already Marked</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <div style="width: 20px; height: 20px; background: #ef4444; border-radius: 4px;"></div>
+                        <span>Unknown Person</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Back Button -->
+            <a href="{{ url_for('index') }}" class="btn btn-outline-secondary w-100">
+                <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+    #canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    .log-item {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .log-item:last-child {
+        border-bottom: none;
+    }
+
+    .log-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+    }
+
+    .log-icon.success {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10b981;
+    }
+
+    .log-icon.warning {
+        background: rgba(245, 158, 11, 0.1);
+        color: #f59e0b;
+    }
+
+    .log-icon.danger {
+        background: rgba(239, 68, 68, 0.1);
+        color: #ef4444;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const placeholder = document.getElementById('camera-placeholder');
+    const startBtn = document.getElementById('start-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const statusBadge = document.getElementById('status-badge');
+    const logContainer = document.getElementById('recognition-log');
+
+    let stream = null;
+    let recognizing = false;
+    let intervalId = null;
+
+    async function startRecognition() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } });
+            video.srcObject = stream;
+            video.style.display = 'block';
+            canvas.style.display = 'block';
+            placeholder.style.display = 'none';
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            statusBadge.textContent = 'Active';
+            statusBadge.className = 'badge bg-success';
+            recognizing = true;
+
+            // Clear log
+            logContainer.innerHTML = '';
+
+            // Start recognition loop
+            intervalId = setInterval(recognizeFrame, 1500);
+        } catch (err) {
+            alert('Error accessing camera: ' + err.message);
+        }
+    }
+
+    function stopRecognition() {
+        recognizing = false;
+        if (intervalId) clearInterval(intervalId);
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+        video.style.display = 'none';
+        canvas.style.display = 'none';
+        placeholder.style.display = 'flex';
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        statusBadge.textContent = 'Stopped';
+        statusBadge.className = 'badge bg-secondary';
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    async function recognizeFrame() {
+        if (!recognizing) return;
+
+        // Set canvas size
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        // Create temp canvas for sending
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = video.videoWidth;
+        tempCanvas.height = video.videoHeight;
+        tempCanvas.getContext('2d').drawImage(video, 0, 0);
+
+        tempCanvas.toBlob(async (blob) => {
+            const formData = new FormData();
+            formData.append('frame', blob, 'frame.jpg');
+
+            try {
+                const response = await fetch('/api/recognize_frame', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                // Clear canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                if (data.success && data.faces) {
+                    data.faces.forEach(face => {
+                        const [x, y, w, h] = face.location;
+
+                        // Determine color
+                        let color = '#ef4444'; // Red = unknown
+                        let label = 'Unknown';
+                        let logClass = 'danger';
+
+                        if (face.recognized) {
+                            if (face.marked) {
+                                color = '#10b981'; // Green = marked
+                                label = face.name + ' ✓';
+                                logClass = 'success';
+                                addLog(face.name, 'Attendance marked!', 'success');
+                            } else {
+                                color = '#f59e0b'; // Yellow = already marked
+                                label = face.name;
+                                logClass = 'warning';
+                            }
+                        }
+
+                        // Draw rectangle
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(x, y, w, h);
+
+                        // Draw label background
+                        ctx.fillStyle = color;
+                        const textWidth = ctx.measureText(label).width + 20;
+                        ctx.fillRect(x, y - 28, textWidth, 28);
+
+                        // Draw label text
+                        ctx.fillStyle = 'white';
+                        ctx.font = 'bold 14px Inter, sans-serif';
+                        ctx.fillText(label, x + 10, y - 8);
+                    });
+                }
+            } catch (err) {
+                console.error('Recognition error:', err);
+            }
+        }, 'image/jpeg', 0.8);
+    }
+
+    function addLog(name, message, type) {
+        const existing = logContainer.querySelector('.text-muted');
+        if (existing) existing.parentElement.remove();
+
+        // Check if already logged recently
+        const items = logContainer.querySelectorAll('.log-item');
+        for (let item of items) {
+            if (item.dataset.name === name) return;
+        }
+
+        const item = document.createElement('div');
+        item.className = 'log-item fade-in';
+        item.dataset.name = name;
+        item.innerHTML = `
+            <div class="log-icon ${type}">
+                <i class="bi bi-${type === 'success' ? 'check' : type === 'warning' ? 'exclamation' : 'x'}"></i>
+            </div>
+            <div>
+                <strong>${name}</strong>
+                <small class="d-block text-muted">${message}</small>
+            </div>
+        `;
+        logContainer.insertBefore(item, logContainer.firstChild);
+    }
+
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', () => {
+        stopRecognition();
+        fetch('/api/stop_camera', { method: 'POST' });
+    });
+</script>
+{% endblock %}

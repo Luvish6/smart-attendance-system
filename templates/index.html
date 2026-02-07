@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Smart Attendance System{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="page-header">
+        <h1>Dashboard</h1>
+        <p class="date-display">{{ current_date }}</p>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card stat-primary">
+            <div class="stat-icon">✓</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ today_count }}</span>
+                <span class="stat-label">Today's Attendance</span>
+            </div>
+        </div>
+
+        <div class="stat-card stat-success">
+            <div class="stat-icon">👤</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ total_users }}</span>
+                <span class="stat-label">Registered Users</span>
+            </div>
+        </div>
+
+        <div class="stat-card stat-info">
+            <div class="stat-icon">🧠</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ trained_users }}</span>
+                <span class="stat-label">Trained Faces</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="section">
+        <h2>Quick Actions</h2>
+        <div class="action-grid">
+            <a href="{{ url_for('register') }}" class="action-card">
+                <div class="action-icon">➕</div>
+                <h3>Register New User</h3>
+                <p>Add a new person to the system</p>
+            </a>
+
+            <a href="{{ url_for('recognize') }}" class="action-card action-primary">
+                <div class="action-icon">📷</div>
+                <h3>Start Attendance</h3>
+                <p>Begin face recognition</p>
+            </a>
+
+            <div class="action-card action-train" onclick="trainSystem()">
+                <div class="action-icon">🔄</div>
+                <h3>Train System</h3>
+                <p>Update face encodings</p>
+            </div>
+
+            <a href="{{ url_for('attendance') }}" class="action-card">
+                <div class="action-icon">📋</div>
+                <h3>View Records</h3>
+                <p>See attendance logs</p>
+            </a>
+        </div>
+    </div>
+
+    <!-- Today's Attendance -->
+    <div class="section">
+        <h2>Today's Attendance</h2>
+        <div class="table-container">
+            {% if today_records %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>User ID</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in today_records %}
+                    <tr>
+                        <td>{{ record.name }}</td>
+                        <td>{{ record.user_id }}</td>
+                        <td>{{ record.time }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty-message">No attendance marked today</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Training Modal -->
+<div id="training-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Training System</h3>
+        </div>
+        <div class="modal-body">
+            <div class="loading-spinner"></div>
+            <p id="training-status">Generating face encodings...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function trainSystem() {
+        const modal = document.getElementById('training-modal');
+        const status = document.getElementById('training-status');
+
+        modal.style.display = 'flex';
+        status.textContent = 'Generating face encodings...';
+
+        fetch('/api/train', {
+            method: 'POST'
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    status.textContent = data.message;
+                    setTimeout(() => {
+                        modal.style.display = 'none';
+                        location.reload();
+                    }, 2000);
+                } else {
+                    status.textContent = 'Error: ' + data.message;
+                    setTimeout(() => {
+                        modal.style.display = 'none';
+                    }, 3000);
+                }
+            })
+            .catch(error => {
+                status.textContent = 'Error: ' + error.message;
+                setTimeout(() => {
+                    modal.style.display = 'none';
+                }, 3000);
+            });
+    }
+</script>
+{% endblock %}

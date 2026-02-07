@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Records - AttendanceAI{% endblock %}
+{% block page_title %}Attendance Records{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item active">Records</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Filter Section -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('attendance') }}" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="date" class="form-label">Filter by Date</label>
+                    <input type="date" class="form-control" id="date" name="date" value="{{ selected_date or '' }}">
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-funnel me-1"></i>Apply Filter
+                    </button>
+                    <a href="{{ url_for('attendance') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-lg me-1"></i>Clear
+                    </a>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <span class="badge bg-primary fs-6">
+                        <i class="bi bi-people me-1"></i>{{ records|length }} Records
+                    </span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Records Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-calendar-check text-primary"></i>
+                <strong>Attendance List</strong>
+                {% if selected_date %}
+                <span class="badge bg-info">{{ selected_date }}</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if records %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                        <tr>
+                            <td class="text-muted">{{ loop.index }}</td>
+                            <td>
+                                <code class="bg-light px-2 py-1 rounded">{{ record.user_id }}</code>
+                            </td>
+                            <td class="fw-semibold">{{ record.name }}</td>
+                            <td>{{ record.date }}</td>
+                            <td>{{ record.time }}</td>
+                            <td>
+                                <span class="status-badge status-present">
+                                    Present
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-calendar-x"></i>
+                <h5>No Records Found</h5>
+                <p class="text-muted">
+                    {% if selected_date %}
+                    No attendance records for {{ selected_date }}
+                    {% else %}
+                    No attendance records yet. Start marking attendance!
+                    {% endif %}
+                </p>
+                <a href="{{ url_for('recognize') }}" class="btn btn-primary">
+                    <i class="bi bi-camera me-1"></i>Mark Attendance
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

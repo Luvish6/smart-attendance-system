@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Register Student - AttendanceAI{% endblock %}
+{% block page_title %}Register New Student{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item active">Register</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white d-flex align-items-center gap-2">
+                    <i class="bi bi-person-plus-fill text-primary"></i>
+                    <strong>Student Registration</strong>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('register') }}">
+                        <div class="mb-3">
+                            <label for="user_id" class="form-label">Student ID / Roll Number</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">
+                                    <i class="bi bi-hash text-muted"></i>
+                                </span>
+                                <input type="text" class="form-control" id="user_id" name="user_id"
+                                    placeholder="e.g., STU001 or 2024CS001" required>
+                            </div>
+                            <div class="form-text">Unique identifier for the student</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="name" class="form-label">Full Name</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">
+                                    <i class="bi bi-person text-muted"></i>
+                                </span>
+                                <input type="text" class="form-control" id="name" name="name"
+                                    placeholder="e.g., John Doe" required>
+                            </div>
+                            <div class="form-text">Student's full name as it should appear</div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-arrow-right me-2"></i>Continue to Face Capture
+                            </button>
+                            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Info Box -->
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-body">
+                    <h6 class="text-primary mb-3"><i class="bi bi-info-circle me-2"></i>Registration Process</h6>
+                    <div class="d-flex gap-3 mb-3">
+                        <div class="flex-shrink-0">
+                            <span class="badge bg-primary rounded-circle p-2">1</span>
+                        </div>
+                        <div>
+                            <strong>Enter Details</strong>
+                            <p class="text-muted small mb-0">Provide student ID and name (current step)</p>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-3 mb-3">
+                        <div class="flex-shrink-0">
+                            <span class="badge bg-secondary rounded-circle p-2">2</span>
+                        </div>
+                        <div>
+                            <strong>Capture Face</strong>
+                            <p class="text-muted small mb-0">Take 5-10 photos of the student's face</p>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-3">
+                        <div class="flex-shrink-0">
+                            <span class="badge bg-secondary rounded-circle p-2">3</span>
+                        </div>
+                        <div>
+                            <strong>Train Model</strong>
+                            <p class="text-muted small mb-0">Click "Train Model" on dashboard to activate</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

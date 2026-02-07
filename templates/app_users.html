@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Login Accounts - AttendanceAI{% endblock %}
+{% block page_title %}Login Accounts{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item active">Accounts</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="row g-4">
+        <!-- Add New Account -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white d-flex align-items-center gap-2">
+                    <i class="bi bi-person-plus-fill text-primary"></i>
+                    <strong>Add New Account</strong>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('add_app_user_route') }}">
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Username</label>
+                            <input type="text" class="form-control" id="username" name="username"
+                                placeholder="e.g., john.doe" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="text" class="form-control" id="password" name="password"
+                                placeholder="Enter password" required>
+                            <div class="form-text">Password is visible for demo purposes</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="name" name="name" placeholder="e.g., John Doe"
+                                required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="role" class="form-label">Role</label>
+                            <select class="form-select" id="role" name="role">
+                                <option value="student">Student</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-plus-lg me-1"></i>Add Account
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Accounts List -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-shield-lock-fill text-primary"></i>
+                        <strong>All Login Accounts</strong>
+                    </div>
+                    <span class="badge bg-primary">{{ users|length }} accounts</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if users %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Full Name</th>
+                                    <th>Role</th>
+                                    <th>Created</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in users %}
+                                <tr>
+                                    <td>
+                                        <code class="bg-light px-2 py-1 rounded">{{ user.username }}</code>
+                                    </td>
+                                    <td class="fw-semibold">{{ user.name }}</td>
+                                    <td>
+                                        {% if user.role == 'admin' %}
+                                        <span class="badge bg-warning text-dark">
+                                            <i class="bi bi-shield-fill me-1"></i>Admin
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-info">
+                                            <i class="bi bi-person-fill me-1"></i>Student
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-muted">{{ user.created_at }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <i class="bi bi-shield-lock"></i>
+                        <h5>No Accounts</h5>
+                        <p class="text-muted">Add your first login account.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Box -->
+    <div class="card border-0 shadow-sm mt-4">
+        <div class="card-body">
+            <h6 class="text-primary mb-3"><i class="bi bi-info-circle me-2"></i>About Login Accounts</h6>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="d-flex gap-2">
+                        <span class="badge bg-warning text-dark"><i class="bi bi-shield-fill"></i></span>
+                        <div>
+                            <strong>Admin</strong>
+                            <p class="text-muted small mb-0">Full access: Register students, train model, view records,
+                                manage accounts</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex gap-2">
+                        <span class="badge bg-info"><i class="bi bi-person-fill"></i></span>
+                        <div>
+                            <strong>Student</strong>
+                            <p class="text-muted small mb-0">Limited access: Can only mark their own attendance using
+                                face recognition</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

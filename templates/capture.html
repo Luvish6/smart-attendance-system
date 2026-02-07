@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Capture Face - AttendanceAI{% endblock %}
+{% block page_title %}Capture Face Images{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('register') }}">Register</a></li>
+<li class="breadcrumb-item active">Capture</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="row g-4">
+        <!-- Camera Section -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-camera-video-fill text-primary"></i>
+                        <strong>Camera Preview</strong>
+                    </div>
+                    <span class="badge bg-info">{{ user.name }}</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="camera-container" id="camera-container">
+                        <video id="video" autoplay playsinline></video>
+                        <canvas id="canvas" style="display: none;"></canvas>
+                        <div class="camera-placeholder" id="camera-placeholder">
+                            <i class="bi bi-camera-video-off"></i>
+                            <p>Click "Start Camera" to begin</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-white">
+                    <div class="camera-controls">
+                        <button class="btn btn-primary" id="start-btn" onclick="startCamera()">
+                            <i class="bi bi-play-fill me-1"></i>Start Camera
+                        </button>
+                        <button class="btn btn-success" id="capture-btn" onclick="captureImage()" disabled>
+                            <i class="bi bi-camera-fill me-1"></i>Capture Photo
+                        </button>
+                        <button class="btn btn-secondary" id="stop-btn" onclick="stopCamera()" disabled>
+                            <i class="bi bi-stop-fill me-1"></i>Stop
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Section -->
+        <div class="col-lg-4">
+            <!-- User Info -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <i class="bi bi-person-badge text-primary me-2"></i>
+                    <strong>Student Details</strong>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted">Student ID</small>
+                        <p class="mb-0 fw-semibold">{{ user.user_id }}</p>
+                    </div>
+                    <div>
+                        <small class="text-muted">Full Name</small>
+                        <p class="mb-0 fw-semibold">{{ user.name }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Capture Stats -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <i class="bi bi-bar-chart text-primary me-2"></i>
+                    <strong>Capture Progress</strong>
+                </div>
+                <div class="card-body text-center">
+                    <div class="display-4 fw-bold text-primary" id="image-count">{{ image_count }}</div>
+                    <p class="text-muted mb-3">Images Captured</p>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-success" id="progress-bar"
+                            style="width: {{ (image_count / 10 * 100)|int }}%;"></div>
+                    </div>
+                    <small class="text-muted">Recommended: 10 images</small>
+                </div>
+            </div>
+
+            <!-- Tips -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <i class="bi bi-lightbulb text-warning me-2"></i>
+                    <strong>Capture Tips</strong>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>Good lighting</li>
+                        <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>Face camera directly</li>
+                        <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>Vary expressions slightly
+                        </li>
+                        <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>Move head a little between
+                            shots</li>
+                        <li><i class="bi bi-check-circle text-success me-2"></i>Capture 5-10 images</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="d-grid gap-2 mt-4">
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>Done - Go to Dashboard
+                </a>
+                <a href="{{ url_for('users') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-people me-1"></i>View All Users
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const placeholder = document.getElementById('camera-placeholder');
+    const startBtn = document.getElementById('start-btn');
+    const captureBtn = document.getElementById('capture-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const imageCountEl = document.getElementById('image-count');
+    const progressBar = document.getElementById('progress-bar');
+
+    let stream = null;
+    let imageCount = {{ image_count }};
+
+    async function startCamera() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+            video.srcObject = stream;
+            video.style.display = 'block';
+            placeholder.style.display = 'none';
+            startBtn.disabled = true;
+            captureBtn.disabled = false;
+            stopBtn.disabled = false;
+        } catch (err) {
+            alert('Error accessing camera: ' + err.message);
+        }
+    }
+
+    function stopCamera() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            video.style.display = 'none';
+            placeholder.style.display = 'flex';
+            startBtn.disabled = false;
+            captureBtn.disabled = true;
+            stopBtn.disabled = true;
+        }
+    }
+
+    async function captureImage() {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+
+        canvas.toBlob(async (blob) => {
+            const formData = new FormData();
+            formData.append('image', blob, 'capture.jpg');
+            formData.append('user_id', '{{ user.user_id }}');
+
+            try {
+                const response = await fetch('/api/upload_face', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    imageCount = data.count;
+                    imageCountEl.textContent = imageCount;
+                    progressBar.style.width = Math.min(imageCount / 10 * 100, 100) + '%';
+                } else {
+                    alert('Capture failed: ' + data.message);
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        }, 'image/jpeg', 0.9);
+    }
+</script>
+{% endblock %}
